@@ -8,8 +8,10 @@
 // The font is fetched from Google Fonts the same way whatsfine.com's OG image
 // route does (workers-og's loadGoogleFont): ask the CSS API with a user agent
 // that predates woff2, and it hands back a TrueType URL, subset to the glyphs
-// we name. Nothing is cached on disk.
-import { readFile, writeFile } from "node:fs/promises";
+// we name. Native resvg only loads fonts from paths, so each font goes through
+// a temp directory that is removed after the render.
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Resvg } from "@resvg/resvg-js";
@@ -43,15 +45,23 @@ async function fetchFont(text) {
 	return Buffer.from(await ttf.arrayBuffer());
 }
 
-for (const mark of MARKS) {
-	const font = await fetchFont(mark.text);
-	const svg = await readFile(join(here, mark.svg), "utf8");
-	const png = new Resvg(svg, {
-		fitTo: { mode: "width", value: SIZE },
-		font: { fontBuffers: [font], loadSystemFonts: false, defaultFontFamily: FAMILY },
-	})
-		.render()
-		.asPng();
-	await writeFile(join(here, mark.png), png);
-	console.log(`${mark.png}  ${SIZE}x${SIZE}  ${png.length} bytes`);
+const fontDir = await mkdtemp(join(tmpdir(), "whatsfine-logo-"));
+try {
+	for (const mark of MARKS) {
+		const fontFile = join(fontDir, `${mark.png}.ttf`);
+		await writeFile(fontFile, await fetchFont(mark.text));
+		const svg = await readFile(join(here, mark.svg), "utf8");
+		const png = new Resvg(svg, {
+			fitTo: { mode: "width", value: SIZE },
+			// Not fontBuffers: only the wasm build has it, and the native one drops
+			// every option when it sees a key it does not know.
+			font: { fontFiles: [fontFile], loadSystemFonts: false, defaultFontFamily: FAMILY },
+		})
+			.render()
+			.asPng();
+		await writeFile(join(here, mark.png), png);
+		console.log(`${mark.png}  ${SIZE}x${SIZE}  ${png.length} bytes`);
+	}
+} finally {
+	await rm(fontDir, { recursive: true, force: true });
 }
