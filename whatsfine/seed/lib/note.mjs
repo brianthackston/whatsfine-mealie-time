@@ -334,6 +334,25 @@ export function tagline(sections) {
 	return normText(sections["image and tagline"]);
 }
 
+/** The note's photo: the first picture embedded in "Image and Tagline", as a
+ *  file name or path in the vault. Undefined when it has none. */
+export function notePhoto(sections) {
+	for (const [embed] of (sections["image and tagline"] ?? "").replace(/%%[\s\S]*?%%/g, "").matchAll(EMBED_TOKEN)) {
+		// ![[file.jpg|300]] · ![alt](path "title") · ![alt](<path with spaces>)
+		const wiki = /^!\[\[([^|#\]]+)/.exec(embed)?.[1];
+		const md = /\]\(\s*(?:<([^>]+)>|([^)\s]+))/.exec(embed);
+		const target = (wiki ?? md?.[1] ?? md?.[2])?.trim();
+		if (!target || /^https?:/i.test(target) || !PHOTO.test(target)) continue;
+		try {
+			return wiki ? target : decodeURIComponent(target);
+		} catch {
+			return target;
+		}
+	}
+	return undefined;
+}
+const PHOTO = /\.(jpe?g|png|webp|heic|avif)$/i;
+
 /** Set the tagline: the section's embeds (on their own line or leading the
  *  old text) and comments stay, at the top; the text becomes `value`. */
 export function setTagline(body, value) {

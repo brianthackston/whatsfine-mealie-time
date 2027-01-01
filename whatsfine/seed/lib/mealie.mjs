@@ -86,14 +86,6 @@ export class Mealie {
 		return this.call("PUT", `/recipes/${slug}/image`, form, { form: true });
 	}
 
-	async uploadImageFromUrl(slug, imageUrl) {
-		const res = await fetch(imageUrl);
-		if (!res.ok) throw new Error(`image ${imageUrl} → ${res.status}`);
-		const type = res.headers.get("content-type") ?? "";
-		const extension = /jpe?g/.test(type) ? "jpg" : /webp/.test(type) ? "webp" : "png";
-		return this.uploadImage(slug, await res.arrayBuffer(), extension);
-	}
-
 	// ── Organizers ─────────────────────────────────────────────────────────
 	// Mealie title-cases keywords it meets during an import ("Whatsfine") but
 	// keeps the name of an organizer that already exists with the same slug.

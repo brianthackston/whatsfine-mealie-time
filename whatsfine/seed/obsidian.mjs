@@ -21,6 +21,9 @@
 //     recipe no note knows (and never knew) gets a new note; a recipe
 //     deleted in Mealie marks its note `status: Archived` and is never
 //     re-created.
+//   - a picture embedded under the note's "Image and Tagline" becomes the
+//     recipe's photo. Each is used once (extras.obsidian_photo), so a photo
+//     changed in Mealie afterwards stays.
 //   - a run with nothing to do writes nothing, to the vault or to Mealie, and
 //     --dry-run writes nothing at all.
 //
@@ -47,7 +50,7 @@
 import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, extname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Mealie, cli } from "./lib/mealie.mjs";
 import {
@@ -66,7 +69,7 @@ import {
 	reconcile,
 	show,
 } from "./lib/contract.mjs";
-import { duplicateSections, readNoteText, setFrontmatter, splitNote, withCallout } from "./lib/note.mjs";
+import { duplicateSections, notePhoto, parseSections, readNoteText, setFrontmatter, splitNote, withCallout } from "./lib/note.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const VALUED = ["--vault", "--folder", "--url", "--token-file", "--prefer", "--skip"];
@@ -217,6 +220,41 @@ async function patchFor(api, recipe, pushed, { isNew = false } = {}) {
 	if (has("status")) extras.obsidian_status = v("status");
 	if (has("recommendedBy")) extras.recommended_by = v("recommendedBy");
 	return { patch: p, extras };
+}
+
+// ── Photos ──────────────────────────────────────────────────────────────
+const PHOTO_EXTRA = "obsidian_photo";
+
+/** A vault file by its embed: the path from the vault's root, else the first
+ *  file of that name, the way Obsidian resolves a short link. */
+function vaultFile(vault, target) {
+	const exact = join(vault, target);
+	if (existsSync(exact)) return exact;
+	const name = basename(target).toLowerCase();
+	const walk = (dir) => {
+		for (const e of readdirSync(dir, { withFileTypes: true })) {
+			if (e.name.startsWith(".")) continue;
+			const p = join(dir, e.name);
+			if (!e.isDirectory() && e.name.toLowerCase() === name) return p;
+			const hit = e.isDirectory() && walk(p);
+			if (hit) return hit;
+		}
+	};
+	return walk(vault);
+}
+
+/** Give the recipe the picture embedded in its note, once. */
+async function syncPhoto(api, note, recipe, vault) {
+	const embed = notePhoto(parseSections(note.body));
+	if (!embed || recipe.extras?.[PHOTO_EXTRA] === embed) return;
+	const file = vaultFile(vault, embed);
+	// Not there yet is normal while Obsidian Sync catches up: the next run tries again.
+	if (!file) return say(note.name, `photo "${embed}" is not in the vault yet`);
+	if (!config.dryRun) {
+		await api.uploadImage(recipe.slug, readFileSync(file), extname(file).slice(1).toLowerCase());
+		await api.patch(`/recipes/${recipe.slug}`, { extras: { ...(recipe.extras ?? {}), [PHOTO_EXTRA]: embed } });
+	}
+	say(note.name, `${config.dryRun ? "[dry] " : ""}→ Mealie: photo ${embed}`);
 }
 
 const syncExtra = (fields) => JSON.stringify({ v: 1, fields });
@@ -422,6 +460,7 @@ async function sync(vault, folder) {
 			if (skipped(recipe.slug)) continue;
 			if (p.linked) say(p.note.name, `linked by name to Mealie recipe ${recipe.slug}`);
 			await syncPair(api, p.note, recipe, { creatingNote: p.creatingNote });
+			await syncPhoto(api, p.note, config.dryRun ? recipe : await api.recipe(p.id), vault);
 		} catch (e) {
 			report.errors++;
 			say(p.note.name, `ERROR: ${e.message}`);
@@ -455,6 +494,7 @@ async function sync(vault, folder) {
 			say(n.name, `created in Mealie as ${slug}`);
 			report.created++;
 			await syncPair(api, { ...readNoteText(text, n.fileName), path: n.path }, recipe);
+			await syncPhoto(api, n, await api.recipe(recipe.id), vault);
 		} catch (e) {
 			report.errors++;
 			say(n.name, `ERROR: ${e.message}`);
