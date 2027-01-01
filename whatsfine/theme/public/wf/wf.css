@@ -1,49 +1,78 @@
 /* WhatsFine look for Mealie: the part its settings cannot reach.
-   Tokens from whatsfine/src/styles/tokens.css. Sections 1 and 2 only set
-   Vuetify's own variables. Section 3 names a few of Mealie's classes: look
-   at the recipe page after a Mealie upgrade. */
+   Sources: the WhatsFine brand kit, and whatsfine/src/styles/tokens.css for
+   dark mode. Sections 1 and 2 mostly set Vuetify's own variables. The rest
+   names Mealie's classes: look at the home, recipe and login pages after a
+   Mealie upgrade. */
 @font-face { font-family: "Bricolage Grotesque"; src: url(BricolageGrotesque-ExtraBold.ttf); font-weight: 800; font-display: swap; }
 @font-face { font-family: "Hanken Grotesk"; src: url(HankenGrotesk-Regular.ttf); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Hanken Grotesk"; src: url(HankenGrotesk-Medium.ttf); font-weight: 500 700; font-display: swap; }
 @font-face { font-family: "Space Mono"; src: url(SpaceMono-Bold.ttf); font-weight: 700; font-display: swap; }
 
-/* 1. Fonts */
+/* 1. Type */
 :root {
   --v-font-body: "Hanken Grotesk", sans-serif;
   --v-font-heading: "Bricolage Grotesque", "Hanken Grotesk", sans-serif;
 }
 .v-application { font-family: var(--v-font-body); }
-h1, h2, h3, .v-card-title, .v-toolbar-title { font-family: var(--v-font-heading) !important; font-weight: 800 !important; letter-spacing: -0.02em !important; }
+h1, h2, h3, .v-card-title, .v-toolbar-title { font-family: var(--v-font-heading) !important; font-weight: 800 !important; letter-spacing: -0.025em !important; color: var(--wf-head); opacity: 1 !important; }
+.markdown p, .markdown li { font-size: 17px; line-height: 1.6; letter-spacing: normal; }
 
-/* 2. Surfaces: cream in light, forest in dark */
+/* 2. Color: one accent on each ground. Tomato on cream, sun on forest. */
 .v-theme--light.v-theme--light {
+  --wf-head: #113939;
   --wf-line: #113939;
   --wf-pop: #113939;
+  --wf-btn: #ffffff;
   --v-theme-background: 251, 244, 230;
   --v-theme-surface: 255, 255, 255;
   --v-theme-on-background: 21, 33, 31;
   --v-theme-on-surface: 21, 33, 31;
   --v-border-color: 17, 57, 57;
+  --v-theme-secondary: 240, 67, 43;
+  --v-theme-secondary-lighten-3: 240, 67, 43;
 }
 .v-theme--dark.v-theme--dark {
-  --wf-line: rgba(251, 244, 230, 0.3);
+  --wf-head: #fbf4e6;
+  --wf-line: #fbf4e6;
   --wf-pop: #ffc22e;
+  --wf-btn: #113939;
   --v-theme-background: 17, 57, 57;
   --v-theme-surface: 27, 79, 76;
   --v-theme-on-background: 251, 244, 230;
   --v-theme-on-surface: 251, 244, 230;
   --v-border-color: 251, 244, 230;
+  --v-theme-secondary-lighten-3: 255, 194, 46;
 }
-.v-application, .v-navigation-drawer { background-color: rgb(var(--v-theme-background)) !important; }
-.v-theme--dark.v-app-bar { background-color: #0c2a2a !important; }
-/* Forest text cannot be read on forest, so dark mode marks things in sun. */
+.v-application, .v-navigation-drawer, .bg-off-white { background-color: rgb(var(--v-theme-background)) !important; }
+.v-app-bar.v-app-bar { background-color: #113939 !important; box-shadow: none !important; border-bottom: 2px solid var(--wf-line); }
+.v-app-bar .v-toolbar-title { color: #fbf4e6; }
 .v-theme--dark.text-primary, .v-theme--dark .text-primary { color: #ffc22e !important; }
 
-/* 3. Recipe cards, as on whatsfine.com */
-a.v-card { border: 2px solid var(--wf-line); border-radius: 16px; box-shadow: none !important; transition: transform 0.22s, box-shadow 0.22s; }
-a.v-card:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--wf-pop) !important; }
+/* 3. Buttons and tags: outlined pills */
+.v-btn--variant-elevated, .v-btn--variant-flat[class*="bg-"], .v-card.bg-secondary-darken-1 { background: var(--wf-btn) !important; color: var(--wf-head) !important; border: 2px solid var(--wf-line) !important; border-radius: 999px !important; box-shadow: none !important; font-weight: 700; }
+.v-btn--variant-elevated[type="submit"] { background: #113939 !important; color: #fbf4e6 !important; }
+.v-chip { border-radius: 999px !important; border: 2px solid var(--wf-line) !important; background: var(--wf-btn) !important; color: var(--wf-head) !important; font-family: "Space Mono", monospace; font-weight: 700; font-size: 11px !important; letter-spacing: 0.1em; text-transform: uppercase; }
+
+/* Mealie gives some icons in these a fixed white. Follow the button instead. */
+.v-btn--variant-elevated .v-icon:not(.text-primary), .v-btn--variant-flat[class*="bg-"] .v-icon:not(.text-primary) { color: inherit !important; }
+
+/* 4. Recipe cards */
+a.v-card { border: 2px solid var(--wf-line); border-radius: 16px; box-shadow: 4px 4px 0 var(--wf-pop) !important; }
 a.v-card .v-card-title { font-size: 1.1rem !important; }
-.v-chip { border-radius: 999px !important; font-family: "Space Mono", monospace; font-weight: 700; font-size: 11px !important; letter-spacing: 0.08em; text-transform: uppercase; }
-/* No picture yet: a tomato panel with halftone dots and a small cream mark */
-.v-card .icon-slot { height: 200px; display: grid; place-items: center; background: radial-gradient(rgba(255, 255, 255, 0.2) 22%, transparent 23%) 0 0 / 16px 16px, #f0432b; }
-.v-card .icon-slot > .icon-position { position: static; font-size: 88px !important; width: 88px !important; height: 88px !important; color: #fbf4e6 !important; opacity: 1; }
+/* No picture yet: a flat tomato block with halftone dots, as on the site */
+.v-card .icon-slot { height: 200px; background: radial-gradient(rgba(255, 255, 255, 0.25) 22%, transparent 23%) 0 0 / 16px 16px, #f0432b; }
+.v-card .icon-slot > .icon-position { display: none !important; }
+
+/* 5. The logo is a square mark. Do not squeeze it into Mealie's circle. */
+.icon-avatar { border-radius: 0 !important; background: none !important; padding: 0 !important; }
+
+/* 6. Login: the mark, the name and the stamp in one forest block */
+section.v-card:has(#password) { border: 2px solid var(--wf-line); border-radius: 18px; box-shadow: 4px 4px 0 var(--wf-pop) !important; }
+section.v-card:has(#password) .icon-container { order: -2; margin: 0; padding-top: 20px; background: #113939; }
+section.v-card:has(#password) .icon-divider { display: none; }
+section.v-card:has(#password) .v-toolbar { order: -1; background: #113939 !important; }
+section.v-card:has(#password) .v-toolbar__content { height: auto !important; padding-bottom: 24px; }
+section.v-card:has(#password) .v-toolbar-title { margin: 0; color: #fbf4e6; font-size: 2rem !important; line-height: 1.1; }
+section.v-card:has(#password) .v-toolbar-title__placeholder { display: none; }
+section.v-card:has(#password) .v-toolbar-title::before { content: "WhatsFine Recipe Vault"; display: block; white-space: normal; }
+section.v-card:has(#password) .v-toolbar-title::after { content: "Only the Finest"; display: inline-block; margin-top: 14px; padding: 6px 14px; border-radius: 999px; background: #ffc22e; color: #15211f; font: 700 12px/1.2 "Space Mono", monospace; letter-spacing: 0.1em; text-transform: uppercase; }
