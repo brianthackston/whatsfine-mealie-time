@@ -65,6 +65,7 @@ services:
     environment:
       MEALIE_URL: http://mealie:9000
       WHATSFINE_SITE: /home/node/whatsfine
+      SITE_INSTALL: prod
       TZ: America/New_York
     volumes:
       - ../..:/app/fork:ro
@@ -72,4 +73,5 @@ services:
     deploy:
       resources:
         limits:
-          memory: 750M
+          # Installing the site's packages peaks near 1.25 GB; the jobs need far less.
+          memory: 1536M

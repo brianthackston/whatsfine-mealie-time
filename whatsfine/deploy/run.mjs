@@ -22,6 +22,8 @@
 //   WHATSFINE_SITE       the whatsfine checkout (default: beside this repo)
 //   OBSIDIAN_VAULT       the vault, for the obsidian job (default: the one Obsidian has open)
 //   OBSIDIAN_SYNC_ARGS   extra arguments for the obsidian job, e.g. "--skip brown-butter"
+//   SITE_INSTALL         "prod" makes the site job install the site's packages first, without the
+//                        dev ones (the server's own clone; never set it for a working checkout)
 //   SITE_SYNC_ARGS       extra arguments for the site job, e.g. "--allow-test-mealie"
 import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -47,13 +49,17 @@ const tokenFile = resolve(process.env.MEALIE_TOKEN_FILE ?? join(site, "mealie-lo
 const words = (s) => (s ?? "").match(/"[^"]*"|\S+/g)?.map((w) => w.replace(/^"(.*)"$/, "$1")) ?? [];
 const win = process.platform === "win32";
 const pnpm = win ? "pnpm.cmd" : "pnpm";
+const installEnv = { PATH: process.env.PATH, HOME: process.env.HOME, CI: "true" };
 
 const JOBS = {
 	obsidian: () => [[process.execPath, [join(fork, "seed", "obsidian.mjs"), "sync", "--token-file", tokenFile, ...words(process.env.OBSIDIAN_SYNC_ARGS)]]],
 	site: () => [
 		// Pull first: the sync runs from this clone, so it must be current.
 		["git", ["-C", site, "pull", "--ff-only", "--quiet"]],
-		[pnpm, ["--dir", site, "run", "--silent", "mealie:sync", "--", "--prod", ...words(process.env.SITE_SYNC_ARGS)]],
+		// A clone only this job uses installs what the sync needs, without the
+		// job's tokens in reach of install scripts. Quick when nothing changed.
+		...(process.env.SITE_INSTALL === "prod" ? [[pnpm, ["install", "--prod", "--frozen-lockfile"], { cwd: site, env: installEnv }]] : []),
+		[process.execPath, ["scripts/mealie-sync.mjs", "--prod", ...words(process.env.SITE_SYNC_ARGS)], { cwd: site }],
 	],
 	backup: () => [[process.execPath, [join(here, "backup.mjs"), "--r2", "--token-file", tokenFile, "--site-repo", site]]],
 };
@@ -92,13 +98,14 @@ const started = Date.now();
 const out = [];
 let code = 0;
 process.env.MEALIE_URL ??= "http://localhost:9925";
-for (const [cmd, args] of JOBS[job]()) {
+for (const [cmd, args, opts] of JOBS[job]()) {
 	const r = spawnSync(win && cmd.endsWith(".cmd") ? `"${cmd}"` : cmd, win && cmd.endsWith(".cmd") ? args.map((a) => `"${a}"`) : args, {
 		cwd: fork,
 		env: process.env,
 		encoding: "utf8",
 		shell: win && cmd.endsWith(".cmd"),
 		timeout: 30 * 60 * 1000,
+		...opts,
 	});
 	out.push(`$ ${[cmd, ...args].join(" ")}`, r.stdout ?? "", r.stderr ?? "", r.error ? `error: ${r.error.message}` : "");
 	code = r.status ?? 1;

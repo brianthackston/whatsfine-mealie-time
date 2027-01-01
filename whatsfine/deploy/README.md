@@ -143,8 +143,8 @@ token, and it runs as an ordinary user. **This repo is public:** never commit
    `ops/mealie/push-jobs-env.py` in the private `workstation` repo; never edit it
    here. It holds `MEALIE_TOKEN` (an admin's API token), `CLOUDFLARE_ACCOUNT_ID`,
    and `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` of an R2 token with Object
-   Read & Write on `whatsfine-mealie-backups` only. The site sync will also need
-   `EMDASH_TOKEN`.
+   Read & Write on `whatsfine-mealie-backups` only, and `EMDASH_TOKEN`, the
+   whatsfine.com token for the site sync.
 2. Build, and run one backup by hand:
 
    ```bash
@@ -161,10 +161,15 @@ token, and it runs as an ordinary user. **This repo is public:** never commit
    ```
 
 4. The site sync: the site repo is private, so make a key in `jobs-home/.ssh`,
-   add it to `whatsfine` as a read-only deploy key, clone into
-   `jobs-home/whatsfine`, and run `pnpm install --prod --frozen-lockfile` there,
-   inside the container. `docker compose run --rm -T jobs site` publishes, so
-   dry-run first. It stays by hand until Brian wants it scheduled.
+   add it to `whatsfine` as a read-only deploy key, and clone into
+   `jobs-home/whatsfine`. The job pulls, installs the sync's packages and
+   publishes the recipes tagged "WhatsFine". See what it would do first:
+
+   ```bash
+   docker compose run --rm -T -e SITE_SYNC_ARGS=--dry-run jobs site
+   tail -20 jobs-home/Logs/whatsfine/site.log
+   docker compose run --rm -T jobs site     # publishes
+   ```
 
 ## Standing up a box at home instead
 
