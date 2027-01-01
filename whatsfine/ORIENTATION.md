@@ -380,12 +380,10 @@ Obsidian vault ◀─sync─▶ Mealie at home ──sync──▶ whatsfine.com
 
 ### Photos
 
-A recipe card shows a real photo of the food, cut out like a sticker on layers
-of WhatsFine cut paper. Every card has cream, forest, paper grain and one accent.
-The accent (tomato most often), the shapes and the printed pattern come from the
-recipe's slug, so cards differ and a recipe always gets the same one. To add to
-the family, add an entry to `SHAPES` or `PATTERNS` in `brand/photos.mjs`; that
-changes which one existing recipes get, so remake their pictures too.
+A recipe card shows a real photo of the food on a quiet background: rings of one
+pale color that follow the food's own outline. The recipe's slug picks the color,
+so a recipe always gets the same one. The colors are softer than the brand kit's
+accents on purpose, so the food stands out.
 
 1. Take your own photo, or find one whose license allows changes and commercial
    use (CC0, CC BY, Unsplash, Pexels). Don't use a source page's photo or a stock
@@ -393,7 +391,9 @@ changes which one existing recipes get, so remake their pictures too.
 2. Cut the food out to a transparent PNG, trimmed to the food and named for the
    recipe's Mealie slug.
 3. Run `pnpm photos <slug>.png`. For a close-up whose food runs off both
-   sides of the photo, add `--bleed`. The finished picture is in `brand/photos/`.
+   sides of the photo, add `--bleed`. If a recipe that looks alike has the same
+   color, choose another with `--color` (butter, blush, sky, sage, peach or
+   lilac). The finished picture is in `brand/photos/`.
 4. Upload it in Mealie. Or embed it in the note under "Image and Tagline"
    (`![[panini.jpg]]`), and the next `obsidian:sync` uploads it.
 5. For a CC BY photo, add a recipe note titled "Photo credit" with the title,
