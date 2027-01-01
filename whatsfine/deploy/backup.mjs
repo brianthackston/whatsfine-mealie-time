@@ -24,7 +24,7 @@ import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } f
 import { homedir, hostname } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Mealie, cli } from "../seed/lib/mealie.mjs";
+import { Mealie, accessHeaders, cli } from "../seed/lib/mealie.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const { flag, opt } = cli(process.argv.slice(2), ["--dir", "--keep", "--prefix", "--url", "--token-file", "--site-repo"]);
@@ -50,7 +50,7 @@ if (!made) throw new Error("Mealie reported no backup after creating one");
 
 // 2. Download it.
 const { fileToken } = await api.get(`/admin/backups/${encodeURIComponent(made.name)}`);
-const res = await fetch(`${api.base}/api/utils/download?token=${fileToken}`);
+const res = await fetch(`${api.base}/api/utils/download?token=${fileToken}`, { headers: accessHeaders() });
 if (!res.ok) throw new Error(`download ${made.name} → ${res.status}`);
 const bytes = Buffer.from(await res.arrayBuffer());
 if (bytes.length < 1000 || bytes[0] !== 0x50 || bytes[1] !== 0x4b) throw new Error(`${made.name} is not a zip (${bytes.length} bytes)`);
