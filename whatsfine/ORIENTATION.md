@@ -380,18 +380,19 @@ Obsidian vault ◀─sync─▶ Mealie at home ──sync──▶ whatsfine.com
 
 ### Photos
 
-A recipe card shows the food: a painted plate of the dish, or your own photo.
+A recipe card shows a real photo of the food, cut out like a sticker on the
+WhatsFine cut-paper background.
 
-- **Painted plates:** `brand/plates.mjs` paints them with the local ComfyUI, in
-  the manner of brianthackston.com's wardrobe plates. Add a line for the recipe
-  to `brand/plates.json`, run `pnpm plates --recipe <slug>`, pick one, and
-  upload it in Mealie. The model is Apache-2.0, so the site may publish them.
-- **Your own photo:** upload it in Mealie, or embed it in the note under
-  "Image and Tagline" (`![[panini.jpg]]`) and the next `obsidian:sync` uploads
-  it.
-
-Don't use a source page's photo or a stock photo: the site publishes what Mealie
-shows. A recipe with no picture shows Mealie's knife-and-fork placeholder.
+1. Take your own photo, or find one whose license allows changes and commercial
+   use (CC0, CC BY, Unsplash, Pexels). Don't use a source page's photo or a stock
+   photo: the site publishes what Mealie shows.
+2. Cut the food out to a transparent PNG, trimmed to the food and named for the
+   recipe's Mealie slug.
+3. Run `pnpm photos <slug>.png`. The finished picture is in `brand/photos/`.
+4. Upload it in Mealie. Or embed it in the note under "Image and Tagline"
+   (`![[panini.jpg]]`), and the next `obsidian:sync` uploads it.
+5. For a CC BY photo, add a recipe note titled "Photo credit" with the title,
+   author, license and links, and say that the photo was changed.
 
 ## 8. Ways to fold Mealie into the brand
 

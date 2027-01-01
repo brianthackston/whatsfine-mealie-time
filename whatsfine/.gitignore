@@ -5,4 +5,4 @@ deploy/data/
 mealie-local.json
 deploy/run.env
 deploy/alert-webhook.txt
-brand/plates/
+brand/photos/
