@@ -5,8 +5,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { FIELDS, applyValues, fp, ingredientLine, mergeIngredients, mergeSteps, readBase, readSync, reconcile, yieldText } from "./contract.mjs";
-import { CALLOUT, bullets, duplicateSections, parseSections, readNoteText, setFrontmatter, setList, setSection, setTagline, splitNote, tagline, withCallout } from "./note.mjs";
-import { cli, durationSeconds, isoDuration } from "./mealie.mjs";
+import { CALLOUT, bullets, duplicateSections, notePhoto, parseSections, readNoteText, setFrontmatter, setList, setSection, setTagline, splitNote, tagline, withCallout } from "./note.mjs";
+import { cli, durationSeconds, isoDuration, photoUrl } from "./mealie.mjs";
 
 const dir = new URL("./__fixtures__/", import.meta.url);
 const mealie = JSON.parse(readFileSync(new URL("mealie-recipes.json", dir), "utf8"));
@@ -410,4 +410,25 @@ test("recommended by compares the same however either side spaced it", () => {
 	const n = readNoteText(setFrontmatter(chipped().text, "recommended by", "Mom,Dad"), "x.md");
 	const r = { ...mealie["chipped-beef-gravy"], extras: { ...mealie["chipped-beef-gravy"].extras, recommended_by: "Mom, Dad" } };
 	assert.equal(by(reconcile(n, r, null)).recommendedBy.action, "same");
+});
+
+// ── Photos ───────────────────────────────────────────────────────────────
+
+test("a note's photo is the first picture under Image and Tagline", () => {
+	const photo = (text) => notePhoto(parseSections(`## Ingredients\n- ![[not-this.jpg]] salt\n\n## Image and Tagline\n${text}\n`));
+	assert.equal(photo("![[panini.jpg|300]]\nPressed."), "panini.jpg");
+	assert.equal(photo("![[Some note]] ![a](<Attachments/my soup.png>)"), "Attachments/my soup.png");
+	assert.equal(photo('![a](Attachments/my%20soup.webp "Soup")'), "Attachments/my soup.webp");
+	assert.equal(photo("![a](https://example.com/a?w=1)"), "https://example.com/a?w=1");
+	assert.equal(photo("%% ![[old.jpg]] %%\nPressed."), undefined);
+	assert.equal(photo("Pressed."), undefined);
+});
+
+test("a page's photo is read from any shape schema.org allows", () => {
+	const page = "https://example.com/recipes/stuffing";
+	assert.equal(photoUrl("/img/a.jpg", page), "https://example.com/img/a.jpg");
+	assert.equal(photoUrl([{ "@type": "ImageObject", url: "https://cdn.example.com/b.jpg" }], page), "https://cdn.example.com/b.jpg");
+	assert.equal(photoUrl([{ contentUrl: "c.jpg" }], page), "https://example.com/recipes/c.jpg");
+	assert.equal(photoUrl(["data:image/png;base64,AA", ""], page), undefined);
+	assert.equal(photoUrl(undefined, page), undefined);
 });

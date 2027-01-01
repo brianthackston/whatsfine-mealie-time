@@ -86,12 +86,14 @@ export class Mealie {
 		return this.call("PUT", `/recipes/${slug}/image`, form, { form: true });
 	}
 
-	async uploadImageFromUrl(slug, imageUrl) {
-		const res = await fetch(imageUrl);
-		if (!res.ok) throw new Error(`image ${imageUrl} → ${res.status}`);
-		const type = res.headers.get("content-type") ?? "";
-		const extension = /jpe?g/.test(type) ? "jpg" : /webp/.test(type) ? "webp" : "png";
-		return this.uploadImage(slug, await res.arrayBuffer(), extension);
+	/** Mealie fetches the picture at `url` itself. */
+	setImageFromUrl = (slug, url) => this.post(`/recipes/${slug}/image`, { url });
+
+	/** The photo a recipe page names in its schema.org data, read by Mealie's
+	 *  own scraper; undefined when the page has none or can't be read. */
+	async photoOnPage(url) {
+		const found = await this.post("/recipes/test-scrape-url", { url });
+		return photoUrl(found?.image, url);
 	}
 
 	// ── Organizers ─────────────────────────────────────────────────────────
@@ -198,6 +200,18 @@ export class Mealie {
 		);
 		return hit ?? this.post("/units", { name: unit.name, abbreviation: unit.abbreviation ?? "" });
 	}
+}
+
+/** schema.org `image`: a URL, an ImageObject, or a list of either. The first
+ *  http(s) one, resolved against the page. */
+export function photoUrl(image, page) {
+	for (const x of [image].flat()) {
+		const raw = typeof x === "string" ? x : (x?.url ?? x?.contentUrl);
+		if (typeof raw !== "string" || !raw.trim()) continue;
+		const url = URL.parse(raw.trim(), page);
+		if (url && /^https?:$/.test(url.protocol)) return url.href;
+	}
+	return undefined;
 }
 
 // Mealie slugs are python-slugify output; for the names we ship this matches.

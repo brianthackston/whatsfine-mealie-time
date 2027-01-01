@@ -242,7 +242,7 @@ carry for WhatsFine content:
 | Note "WhatsFine tip" | `recipe.note` | the card's one-line advice, kept as a note so it survives Mealie's step editing |
 | Note "Printable card" | `recipe.product` → `/shop/{slug}` | links the recipe to the shop item it came from |
 | `extras.whatsfine_article`, `extras.whatsfine_product` | slugs | machine-readable back-references for any later sync |
-| Recipe image | `/og.png?title=…&kicker=…&pillar=food` | the site already renders a branded card per article; real photos can replace it later via the recipe page |
+| Recipe image | none | a recipe card shows the food, so the photo is added in Mealie or in the Obsidian note (see Photos below). Until 2027-01-01 the seed uploaded the site's title card here |
 | `orgURL` | `/articles/{slug}` | Mealie shows it as the source link |
 
 Re-running is safe: existing recipes (matched by name) are skipped unless
@@ -367,7 +367,7 @@ Obsidian vault ◀─sync─▶ Mealie at home ──sync──▶ whatsfine.com
     photos & video section;
   - a Mealie photo becomes a new article's featured image unless it is the
     site's own 1200×630 OG card, so real photos uploaded to Mealie flow
-    through, and the OG cards the seed uploads do not.
+    through, and the title cards the seed used to upload do not.
   The site sync runs from cron on the box (`pnpm run mealie:sync -- --prod`);
   `pnpm obsidian:sync` needs the vault, so it runs on the PC that has it
   (RECONCILE.md, Stage 4). Article pages emit Recipe
@@ -377,6 +377,21 @@ Obsidian vault ◀─sync─▶ Mealie at home ──sync──▶ whatsfine.com
   file (bind-mounted `./data`, memory cap, Cloudflare Tunnel sidecar behind
   a profile), an env example, and the Access setup, including Access as the
   OIDC provider so there's one sign-in.
+
+### Photos
+
+A recipe card shows the food. The photo gets there one of three ways:
+
+- **In the note:** embed the picture under "Image and Tagline"
+  (`![[panini.jpg]]`). The next `obsidian:sync` uploads it, replacing what
+  Mealie had.
+- **From the source page:** a recipe with no photo takes the one its `source`
+  page names, once. Never for a recipe tagged WhatsFine, because the site
+  publishes Mealie's photo and a page's photo is someone else's. Before adding
+  the tag to a recipe that has one, replace the photo with your own.
+- **In Mealie:** edit the recipe and upload it. The sync leaves it alone.
+
+A recipe with neither shows Mealie's knife-and-fork placeholder.
 
 ## 8. Ways to fold Mealie into the brand
 
@@ -393,10 +408,6 @@ Suggestions only. Each is independent, and none is started.
   Mealie page for the scaled-servings, shopping-list and meal-plan features the
   site doesn't have. That is the cheapest two-way tie and needs no code in
   Mealie.
-- **Make the OG card the house style for recipe images.** Mealie's recipe grid
-  is image-led; with the OG cards every WhatsFine recipe already reads as one
-  set. When real photography arrives, the forest/cream card can become the
-  fallback rather than the default.
 - **Cookbooks as capsules.** The site's `capsule` collection groups picks by
   room; Mealie cookbooks are saved filters, so a cookbook per series (a
   "Poor-kid food" book for the three gravies-and-treats, say) mirrors how the

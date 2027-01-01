@@ -20,9 +20,8 @@
 // Options:
 //   --url <base>        Mealie base URL           (default http://localhost:9925, or $MEALIE_URL)
 //   --source <path>     whatsfine seed.json       (default ../../../whatsfine/seed/seed.json, or $WHATSFINE_SEED)
-//   --site <origin>     whatsfine.com origin for links and images (default https://whatsfine.com)
+//   --site <origin>     whatsfine.com origin for links (default https://whatsfine.com)
 //   --replace           delete a recipe of the same name before importing it (default: skip it)
-//   --no-images         do not fetch the site's OG card as the recipe image
 //   --no-parse          leave ingredients as plain lines instead of parsing qty/unit/food
 //   --seed-foods        also run Mealie's own en-US foods and units seeders for the group
 //   --dry-run           no network calls to Mealie; payloads go to seed/out/
@@ -38,7 +37,6 @@ const config = {
 	source: resolve(opt("--source", process.env.WHATSFINE_SEED ?? join(here, "../../../whatsfine/seed/seed.json"))),
 	site: opt("--site", "https://whatsfine.com").replace(/\/+$/, ""),
 	replace: flag("--replace"),
-	images: !flag("--no-images"),
 	parse: !flag("--no-parse"),
 	seedFoods: flag("--seed-foods"),
 	dryRun: flag("--dry-run"),
@@ -107,12 +105,6 @@ export function toRecipePatch(article, ctx) {
 	};
 }
 
-export function ogImageUrl(article, ctx) {
-	const d = article.data;
-	const q = new URLSearchParams({ title: d.title, kicker: d.kicker ?? "Recipe", pillar: d.pillar ?? "" });
-	return `${ctx.site}/og.png?${q}`;
-}
-
 // ── Source ───────────────────────────────────────────────────────────────
 async function loadSource(path) {
 	const seed = JSON.parse(await readFile(path, "utf8"));
@@ -139,16 +131,7 @@ async function importRecipe(api, article, ctx, existingByName) {
 	if (config.parse) patch.recipeIngredient = await api.parseIngredients(ld.recipeIngredient);
 	await api.patch(`/recipes/${slug}`, patch);
 
-	let image = "none";
-	if (config.images) {
-		try {
-			await api.uploadImageFromUrl(slug, ogImageUrl(article, ctx));
-			image = "og card";
-		} catch (e) {
-			image = `failed: ${e.message}`;
-		}
-	}
-	return { name, slug, action: prior ? "replaced" : "created", image };
+	return { name, slug, action: prior ? "replaced" : "created" };
 }
 
 // ── Main ─────────────────────────────────────────────────────────────────
@@ -164,7 +147,7 @@ async function main() {
 			const base = join(config.outDir, slugify(a.data.recipe.title ?? a.data.title));
 			await writeFile(`${base}.jsonld.json`, JSON.stringify(toRecipeJsonLd(a, ctx), null, 2));
 			await writeFile(`${base}.patch.json`, JSON.stringify(toRecipePatch(a, ctx), null, 2));
-			console.log(`  ${a.slug} → ${base}.{jsonld,patch}.json  image: ${ogImageUrl(a, ctx)}`);
+			console.log(`  ${a.slug} → ${base}.{jsonld,patch}.json`);
 		}
 		await writeFile(join(config.outDir, "cookbook.json"), JSON.stringify(COOKBOOK, null, 2));
 		console.log(`cookbook → ${join(config.outDir, "cookbook.json")}`);
@@ -185,7 +168,7 @@ async function main() {
 
 	for (const a of articles) {
 		const result = await importRecipe(api, a, ctx, existingByName);
-		console.log(`  ${result.action.padEnd(10)} ${result.slug}  (${result.name})${result.image ? `  image: ${result.image}` : ""}`);
+		console.log(`  ${result.action.padEnd(10)} ${result.slug}  (${result.name})`);
 	}
 
 	const cookbook = await api.ensureCookbook(COOKBOOK);
