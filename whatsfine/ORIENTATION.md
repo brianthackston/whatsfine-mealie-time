@@ -388,7 +388,8 @@ WhatsFine cut-paper background.
    photo: the site publishes what Mealie shows.
 2. Cut the food out to a transparent PNG, trimmed to the food and named for the
    recipe's Mealie slug.
-3. Run `pnpm photos <slug>.png`. The finished picture is in `brand/photos/`.
+3. Run `pnpm photos <slug>.png`. For a close-up whose food runs off both
+   sides of the photo, add `--bleed`. The finished picture is in `brand/photos/`.
 4. Upload it in Mealie. Or embed it in the note under "Image and Tagline"
    (`![[panini.jpg]]`), and the next `obsidian:sync` uploads it.
 5. For a CC BY photo, add a recipe note titled "Photo credit" with the title,

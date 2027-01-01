@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 // Puts a cut-out food photo on the WhatsFine cut-paper background.
 //
-//   node brand/photos.mjs <cutout.png>... [--out <folder>]
+//   node brand/photos.mjs <cutout.png>... [--bleed] [--out <folder>]
 //
 // Each cut-out is a transparent PNG named for the recipe's Mealie slug, trimmed
 // to the food. Out comes <slug>.png, 1600x1200: the food as a sticker (white
 // edge, hard forest shadow) on tomato, cream and forest. The shapes turn four
 // ways by slug, so neighbouring cards differ and a recipe always gets the same one.
+// --bleed is for a close-up whose food runs off both sides of the photo: it fills
+// the width and runs off the bottom, so no cut edge shows.
 // The dots match the no-photo panel's at card size. Mealie's card trims 4:3 top
 // and bottom, so the food stays inside the middle 80% of the height.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -26,10 +28,11 @@ function size(png) {
 	return [png.readUInt32BE(16), png.readUInt32BE(20)];
 }
 
-function compose(slug, png) {
+function compose(slug, png, bleed) {
 	const [pw, ph] = size(png);
-	const scale = Math.min(1240 / pw, 930 / ph);
+	const scale = bleed ? W / pw : Math.min(1240 / pw, 930 / ph);
 	const [w, h] = [pw * scale, ph * scale];
+	const y = bleed ? Math.max(H * 0.14, H - h) : (H - h) / 2;
 	const turn = TURNS[[...slug].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7) % TURNS.length];
 	return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
 <defs>
@@ -47,17 +50,19 @@ function compose(slug, png) {
 </defs>
 <rect width="${W}" height="${H}" fill="#FBF4E6"/>
 <g${turn && ` transform="${turn}"`}><path d="${TOMATO_SHAPE}" fill="#F0432B"/><path d="${TOMATO_SHAPE}" fill="url(#dots)"/><path d="${FOREST_SHAPE}" fill="${FOREST}"/></g>
-<g filter="url(#sticker)"><image href="data:image/png;base64,${png.toString("base64")}" x="${(W - w) / 2}" y="${(H - h) / 2}" width="${w}" height="${h}"/></g>
+<g filter="url(#sticker)"><image href="data:image/png;base64,${png.toString("base64")}" x="${(W - w) / 2}" y="${y}" width="${w}" height="${h}"/></g>
 </svg>`;
 }
 
 const args = process.argv.slice(2);
+const bleed = args.includes("--bleed");
+if (bleed) args.splice(args.indexOf("--bleed"), 1);
 const at = args.indexOf("--out");
 const out = at < 0 ? join(import.meta.dirname, "photos") : args.splice(at, 2)[1];
-if (!out || !args.length) throw new Error("usage: node brand/photos.mjs <cutout.png>... [--out <folder>]");
+if (!out || !args.length) throw new Error("usage: node brand/photos.mjs <cutout.png>... [--bleed] [--out <folder>]");
 mkdirSync(out, { recursive: true });
 for (const file of args) {
 	const slug = basename(file, ".png");
-	writeFileSync(join(out, `${slug}.png`), new Resvg(compose(slug, readFileSync(file))).render().asPng());
+	writeFileSync(join(out, `${slug}.png`), new Resvg(compose(slug, readFileSync(file), bleed)).render().asPng());
 	console.log(`${slug}.png`);
 }
