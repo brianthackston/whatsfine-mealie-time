@@ -380,8 +380,12 @@ Obsidian vault ◀─sync─▶ Mealie at home ──sync──▶ whatsfine.com
 
 ### Photos
 
-A recipe card shows a real photo of the food, cut out like a sticker on the
-WhatsFine cut-paper background.
+A recipe card shows a real photo of the food, cut out like a sticker on layers
+of WhatsFine cut paper. Every card has cream, forest, paper grain and one accent.
+The accent (tomato most often), the shapes and the printed pattern come from the
+recipe's slug, so cards differ and a recipe always gets the same one. To add to
+the family, add an entry to `SHAPES` or `PATTERNS` in `brand/photos.mjs`; that
+changes which one existing recipes get, so remake their pictures too.
 
 1. Take your own photo, or find one whose license allows changes and commercial
    use (CC0, CC BY, Unsplash, Pexels). Don't use a source page's photo or a stock
