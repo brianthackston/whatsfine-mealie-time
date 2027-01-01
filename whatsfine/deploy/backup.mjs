@@ -10,8 +10,9 @@
 //
 //   --dir     where the zips go (default ~/Backups/mealie)
 //   --keep    how many to keep locally and in Mealie (default 14)
-//   --r2      also upload to R2 under <prefix>/ (needs wrangler signed in,
-//             or CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID in the env)
+//   --r2      also upload to R2 under <prefix>/. With R2_ACCESS_KEY_ID,
+//             R2_SECRET_ACCESS_KEY and CLOUDFLARE_ACCOUNT_ID in the env (a token
+//             for this bucket only), through curl; else wrangler, signed in
 //   --prefix  the R2 folder (default: this machine's name)
 //   --site-repo  the whatsfine checkout whose wrangler uploads (default: beside this repo)
 //
@@ -62,18 +63,29 @@ console.log(`saved ${file} (${(bytes.length / 1024).toFixed(0)} KB)`);
 // 3. Off this machine.
 if (config.r2) {
 	const key = `${config.bucket}/${config.prefix}/${made.name}`;
-	// The site repo's pinned wrangler when it is installed beside this one (it
-	// is on the PC); else wrangler 4 through npx.
-	const site = resolve(opt("--site-repo", process.env.WHATSFINE_SITE ?? join(here, "..", "..", "..", "whatsfine")));
-	const args = ["r2", "object", "put", key, "--file", file, "--remote"];
-	const [cmd, pre] = existsSync(join(site, "node_modules", "wrangler"))
-		? [process.platform === "win32" ? "pnpm.cmd" : "pnpm", ["--dir", site, "exec", "wrangler"]]
-		: [process.platform === "win32" ? "npx.cmd" : "npx", ["--yes", "wrangler@4"]];
-	// Windows runs a .cmd through the shell, which does not quote arguments.
-	const win = process.platform === "win32";
-	const argv = [...pre, ...args].map((a) => (win ? `"${a.replace(/"/g, '""')}"` : a));
-	if (win) execSync([cmd, ...argv].join(" "), { stdio: ["ignore", "ignore", "inherit"] });
-	else execFileSync(cmd, argv, { stdio: ["ignore", "ignore", "inherit"] });
+	const { R2_ACCESS_KEY_ID: id, R2_SECRET_ACCESS_KEY: secret, CLOUDFLARE_ACCOUNT_ID: account } = process.env;
+	if (id && secret && account) {
+		// On the server: wrangler takes only account-wide R2 tokens, and the
+		// account holds other buckets. The key goes in on stdin, not in argv.
+		execFileSync(
+			"curl",
+			["--config", "-", "--fail-with-body", "--silent", "--show-error", "--aws-sigv4", "aws:amz:auto:s3", "--upload-file", file, `https://${account}.r2.cloudflarestorage.com/${key}`],
+			{ input: `user = "${id}:${secret}"\n`, stdio: ["pipe", "inherit", "inherit"] },
+		);
+	} else {
+		// The site repo's pinned wrangler when it is installed beside this one (it
+		// is on the PC); else wrangler 4 through npx.
+		const site = resolve(opt("--site-repo", process.env.WHATSFINE_SITE ?? join(here, "..", "..", "..", "whatsfine")));
+		const args = ["r2", "object", "put", key, "--file", file, "--remote"];
+		const [cmd, pre] = existsSync(join(site, "node_modules", "wrangler"))
+			? [process.platform === "win32" ? "pnpm.cmd" : "pnpm", ["--dir", site, "exec", "wrangler"]]
+			: [process.platform === "win32" ? "npx.cmd" : "npx", ["--yes", "wrangler@4"]];
+		// Windows runs a .cmd through the shell, which does not quote arguments.
+		const win = process.platform === "win32";
+		const argv = [...pre, ...args].map((a) => (win ? `"${a.replace(/"/g, '""')}"` : a));
+		if (win) execSync([cmd, ...argv].join(" "), { stdio: ["ignore", "ignore", "inherit"] });
+		else execFileSync(cmd, argv, { stdio: ["ignore", "ignore", "inherit"] });
+	}
 	console.log(`uploaded r2://${key}`);
 }
 

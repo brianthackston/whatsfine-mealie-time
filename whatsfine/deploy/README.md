@@ -139,8 +139,9 @@ token, and it runs as an ordinary user. **This repo is public:** never commit
 `jobs.env` or anything from `jobs-home`.
 
 1. Settings in `deploy/jobs.env` (`chmod 600`): `MEALIE_TOKEN` (an admin's API
-   token), `CLOUDFLARE_API_TOKEN` (R2 write) and `CLOUDFLARE_ACCOUNT_ID`; for
-   the site sync also `EMDASH_TOKEN`.
+   token), `CLOUDFLARE_ACCOUNT_ID`, and `R2_ACCESS_KEY_ID` and
+   `R2_SECRET_ACCESS_KEY` of an R2 token with Object Read & Write on
+   `whatsfine-mealie-backups` only; for the site sync also `EMDASH_TOKEN`.
 2. Build, and run one backup by hand:
 
    ```bash
