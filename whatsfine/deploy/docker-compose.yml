@@ -57,6 +57,8 @@ services:
   jobs:
     build: ./jobs
     image: whatsfine-mealie-jobs
+    # Names the backup's folder in R2; without it each run gets a random one.
+    hostname: the-lab
     profiles: ["jobs"]
     init: true
     env_file: jobs.env

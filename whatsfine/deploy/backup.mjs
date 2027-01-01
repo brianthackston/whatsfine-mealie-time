@@ -21,6 +21,7 @@
 // token's user must be an admin: backups are an admin action.
 // Exit code 1 on any failure, for the scheduler to notice.
 import { execFileSync, execSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir, hostname } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -69,7 +70,13 @@ if (config.r2) {
 		// account holds other buckets. The key goes in on stdin, not in argv.
 		execFileSync(
 			"curl",
-			["--config", "-", "--fail-with-body", "--silent", "--show-error", "--aws-sigv4", "aws:amz:auto:s3", "--upload-file", file, `https://${account}.r2.cloudflarestorage.com/${key}`],
+			[
+				"--config", "-", "--fail-with-body", "--silent", "--show-error",
+				"--aws-sigv4", "aws:amz:auto:s3",
+				// R2 requires this header, and curl before 8 does not add it.
+				"--header", `x-amz-content-sha256: ${createHash("sha256").update(bytes).digest("hex")}`,
+				"--upload-file", file, `https://${account}.r2.cloudflarestorage.com/${key}`,
+			],
 			{ input: `user = "${id}:${secret}"\n`, stdio: ["pipe", "inherit", "inherit"] },
 		);
 	} else {
