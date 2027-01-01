@@ -132,6 +132,40 @@ file caps it at 1 GB. SQLite is fine for a household.
    should say everything is in sync. If most notes look deleted, it is
    pointed at the wrong Mealie, and it stops without writing.
 
+## Hosting it on PikaPods instead of a box
+
+[PikaPods](https://www.pikapods.com/apps/mealie) runs and updates Mealie for
+us, with HTTPS and a custom domain. It replaces the box, the tunnel and the
+`docker-compose.yml` here; the syncs work the same over the public address.
+It runs upstream's image, which is all this fork needs (no app code changes).
+
+1. **Fresh backup** on the PC that holds the current Mealie:
+   `node deploy/run.mjs backup`. Use that zip below, not an older one.
+2. **Create the pod**: Mealie, a US region, the default size. Under Env Vars
+   set `ALLOW_SIGNUP=false`, `TZ=America/New_York` and the values in
+   `../brand/mealie.env` except `BRANDING_LOGO_PATH`.
+3. **Restore before adding the domain**: on the pod's own address, sign in,
+   then Admin → Backups → upload the zip → restore. The restore brings the old
+   users back, upstream's default admin included, so **change that password
+   at once** and check that the recipes and photos are there.
+4. **Domain**: in Cloudflare add a DNS-only CNAME `recipes` → the pod's
+   address, then enable the custom domain in PikaPods and set
+   `BASE_URL=https://recipes.whatsfine.com`.
+5. **Logo**: upload `../brand/mark.png` over SFTP into the pod's data folder and
+   point `BRANDING_LOGO_PATH` at it (likely `/app/data/mark.png`; check in the
+   pod's shell).
+6. **Repoint the jobs**: make a new API token in Mealie, put it with the new
+   address in `mealie-local.json`, and set `MEALIE_URL` in `deploy/run.env`.
+   Check with `pnpm run mealie:sync:dry` in the site repo and
+   `pnpm obsidian:sync:dry` here before the next scheduled run.
+7. Stop the local container (`docker compose -f whatsfine/docker-compose.yml
+   down`), which keeps its volume as a fallback. Keep the daily backup job: it
+   now copies the pod's data to R2.
+
+PikaPods updates Mealie on its own schedule and cannot hold a version back, so
+merge the matching upstream tag here when the syncs need it. Not yet tried:
+restoring a v3.31.0 backup into the newer version PikaPods runs.
+
 ## Reaching it from outside: Cloudflare Tunnel + Access
 
 Only needed to use Mealie away from home; the site doesn't need it. No port
