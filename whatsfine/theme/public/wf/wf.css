@@ -1,0 +1,49 @@
+/* WhatsFine look for Mealie: the part its settings cannot reach.
+   Tokens from whatsfine/src/styles/tokens.css. Sections 1 and 2 only set
+   Vuetify's own variables. Section 3 names a few of Mealie's classes: look
+   at the recipe page after a Mealie upgrade. */
+@font-face { font-family: "Bricolage Grotesque"; src: url(BricolageGrotesque-ExtraBold.ttf); font-weight: 800; font-display: swap; }
+@font-face { font-family: "Hanken Grotesk"; src: url(HankenGrotesk-Regular.ttf); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Hanken Grotesk"; src: url(HankenGrotesk-Medium.ttf); font-weight: 500 700; font-display: swap; }
+@font-face { font-family: "Space Mono"; src: url(SpaceMono-Bold.ttf); font-weight: 700; font-display: swap; }
+
+/* 1. Fonts */
+:root {
+  --v-font-body: "Hanken Grotesk", sans-serif;
+  --v-font-heading: "Bricolage Grotesque", "Hanken Grotesk", sans-serif;
+}
+.v-application { font-family: var(--v-font-body); }
+h1, h2, h3, .v-card-title, .v-toolbar-title { font-family: var(--v-font-heading) !important; font-weight: 800 !important; letter-spacing: -0.02em !important; }
+
+/* 2. Surfaces: cream in light, forest in dark */
+.v-theme--light.v-theme--light {
+  --wf-line: #113939;
+  --wf-pop: #113939;
+  --v-theme-background: 251, 244, 230;
+  --v-theme-surface: 255, 255, 255;
+  --v-theme-on-background: 21, 33, 31;
+  --v-theme-on-surface: 21, 33, 31;
+  --v-border-color: 17, 57, 57;
+}
+.v-theme--dark.v-theme--dark {
+  --wf-line: rgba(251, 244, 230, 0.3);
+  --wf-pop: #ffc22e;
+  --v-theme-background: 17, 57, 57;
+  --v-theme-surface: 27, 79, 76;
+  --v-theme-on-background: 251, 244, 230;
+  --v-theme-on-surface: 251, 244, 230;
+  --v-border-color: 251, 244, 230;
+}
+.v-application, .v-navigation-drawer { background-color: rgb(var(--v-theme-background)) !important; }
+.v-theme--dark.v-app-bar { background-color: #0c2a2a !important; }
+/* Forest text cannot be read on forest, so dark mode marks things in sun. */
+.v-theme--dark.text-primary, .v-theme--dark .text-primary { color: #ffc22e !important; }
+
+/* 3. Recipe cards, as on whatsfine.com */
+a.v-card { border: 2px solid var(--wf-line); border-radius: 16px; box-shadow: none !important; transition: transform 0.22s, box-shadow 0.22s; }
+a.v-card:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--wf-pop) !important; }
+a.v-card .v-card-title { font-size: 1.1rem !important; }
+.v-chip { border-radius: 999px !important; font-family: "Space Mono", monospace; font-weight: 700; font-size: 11px !important; letter-spacing: 0.08em; text-transform: uppercase; }
+/* No picture yet: a tomato panel with halftone dots and a small cream mark */
+.v-card .icon-slot { height: 200px; display: grid; place-items: center; background: radial-gradient(rgba(255, 255, 255, 0.2) 22%, transparent 23%) 0 0 / 16px 16px, #f0432b; }
+.v-card .icon-slot > .icon-position { position: static; font-size: 88px !important; width: 88px !important; height: 88px !important; color: #fbf4e6 !important; opacity: 1; }

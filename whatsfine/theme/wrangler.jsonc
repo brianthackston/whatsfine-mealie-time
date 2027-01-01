@@ -1,0 +1,8 @@
+{
+	// WhatsFine look for Mealie. Not deployed until Brian says so: the route
+	// that puts it in front of recipes.whatsfine.com is left out on purpose.
+	"name": "whatsfine-mealie-theme",
+	"main": "src/index.js",
+	"compatibility_date": "2026-11-01",
+	"assets": { "directory": "./public" }
+}
