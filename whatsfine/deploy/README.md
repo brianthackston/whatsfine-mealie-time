@@ -53,6 +53,7 @@ Settings come from the environment or `deploy/run.env` (gitignored,
 | `MEALIE_URL` | Mealie's address | `http://localhost:9925` |
 | `MEALIE_TOKEN_FILE` | `{ "url", "token" }` the jobs sign in with | the site repo's `mealie-local.json` |
 | `WHATSFINE_SITE` | the whatsfine checkout | beside this repo |
+| `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` | the Access service token, for a Mealie behind Access | none |
 | `OBSIDIAN_VAULT` | the vault | the one Obsidian has open |
 | `OBSIDIAN_SYNC_ARGS` | extra arguments, e.g. `--skip brown-butter` | none |
 | `SITE_SYNC_ARGS` | extra arguments, e.g. `--allow-test-mealie` | none |
@@ -63,7 +64,8 @@ recipes.
 
 ## The PC: Task Scheduler
 
-Registered on PORTABLETEXT on 2026-11-15, under `\WhatsFine\`:
+Registered on PORTABLETEXT on 2026-11-15, under `\WhatsFine\`, and disabled on
+2027-01-01:
 
 - **Obsidian sync**: every 15 minutes, `conhost.exe --headless node
   deploy/run.mjs obsidian` (headless, so no window flashes), only while
@@ -86,7 +88,85 @@ not one inside the Claude app's private storage (which Task Scheduler cannot
 see): check with the payload test in the global CLAUDE.md before relying on
 a new machine.
 
-## Standing up the box
+## On The-Lab, the DigitalOcean server
+
+Brian chose this host on 2027-01-01: the droplet that already runs the CRM
+(`crm-brian-thackston`), at `https://recipes.whatsfine.com`. Where this runbook
+says "the box", it means this server.
+
+**Keep it apart from the CRM.** That stack holds client data. Mealie runs as
+its own compose project (`mealie`) in `/opt/whatsfine-mealie-time`, on its own
+network, through its own tunnel. Never join it to the CRM's `edge` network, and
+never publish its port beyond `127.0.0.1`: a published port on a public server
+is open to the internet, past ufw and past Access. Nothing here restarts the CRM.
+
+1. **Fresh backup** on the PC with the old Mealie: `node deploy/run.mjs backup`.
+2. **Check room** on the server: `free -m`, `df -h /`. Mealie is capped at 1 GB.
+3. Clone and start Mealie without the tunnel:
+
+   ```bash
+   git clone -b whatsfine https://github.com/brianthackston/whatsfine-mealie-time /opt/whatsfine-mealie-time
+   cd /opt/whatsfine-mealie-time/whatsfine/deploy
+   cp .env.example .env && chmod 600 .env
+   docker compose up -d
+   ```
+
+4. **Restore before it is public.** From the PC,
+   `ssh -L 9926:127.0.0.1:9925 root@<server>`, open `http://localhost:9926`, sign
+   in with upstream's default admin, then Admin → Backups → upload the zip →
+   restore. The restore brings back the old users, the default admin included:
+   **change that password before the next step.**
+5. Put the token of the `mealie` tunnel in `.env` as `TUNNEL_TOKEN`, then
+   `docker compose --profile tunnel up -d`.
+
+### The jobs
+
+Mealie is the original. Brian adds recipes there, mostly through Claude, and
+Obsidian holds a copy (Brian, 2027-01-01). Nothing that matters may depend on
+a PC being on.
+
+**On SHEIKAH-ULTRA: the Obsidian sync** (not set up yet). It will catch up
+whenever that PC is on, so the vault never goes on this server. It needs an
+Access service token and a Mealie API token, both kept in the vault by Brian's
+secrets standard (`docs/SECRETS.md` in the private `workstation` repo), and
+`--prefer mealie`, so Mealie wins when both sides changed. Dry-run it before the
+first real run. PORTABLETEXT's two tasks were disabled and its local Mealie
+stopped on 2027-01-01; nothing there was deleted. Don't enable its Obsidian
+sync again: it would copy the old Mealie into the vault.
+
+**On the server: the backup and the site sync**, in the `jobs` container beside
+Mealie (`jobs/Dockerfile`). It reaches Mealie directly, so it needs no Access
+token, and it runs as an ordinary user. **This repo is public:** never commit
+`jobs.env` or anything from `jobs-home`.
+
+1. Settings in `deploy/jobs.env`, which Brian writes from the vault with
+   `ops/mealie/push-jobs-env.py` in the private `workstation` repo; never edit it
+   here. It holds `MEALIE_TOKEN` (an admin's API token), `CLOUDFLARE_ACCOUNT_ID`,
+   and `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` of an R2 token with Object
+   Read & Write on `whatsfine-mealie-backups` only. The site sync will also need
+   `EMDASH_TOKEN`.
+2. Build, and run one backup by hand:
+
+   ```bash
+   cd /opt/whatsfine-mealie-time/whatsfine/deploy
+   install -d -m 700 -o 1000 -g 1000 jobs-home
+   docker compose --profile jobs build jobs
+   docker compose run --rm -T jobs backup
+   ```
+
+3. Schedule it in root's crontab (the server's clock is UTC):
+
+   ```cron
+   37 8 * * *    cd /opt/whatsfine-mealie-time/whatsfine/deploy && docker compose run --rm -T jobs backup
+   ```
+
+4. The site sync: the site repo is private, so make a key in `jobs-home/.ssh`,
+   add it to `whatsfine` as a read-only deploy key, clone into
+   `jobs-home/whatsfine`, and run `pnpm install --prod --frozen-lockfile` there,
+   inside the container. `docker compose run --rm -T jobs site` publishes, so
+   dry-run first. It stays by hand until Brian wants it scheduled.
+
+## Standing up a box at home instead
 
 Anything that runs Docker and stays on: a NAS with Container Manager, a mini
 PC, a Raspberry Pi 4/5 (upstream publishes arm64 images). Mealie idles at

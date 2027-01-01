@@ -10,8 +10,9 @@
 //
 //   --dir     where the zips go (default ~/Backups/mealie)
 //   --keep    how many to keep locally and in Mealie (default 14)
-//   --r2      also upload to R2 under <prefix>/ (needs wrangler signed in,
-//             or CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID in the env)
+//   --r2      also upload to R2 under <prefix>/. With R2_ACCESS_KEY_ID,
+//             R2_SECRET_ACCESS_KEY and CLOUDFLARE_ACCOUNT_ID in the env (a token
+//             for this bucket only), through curl; else wrangler, signed in
 //   --prefix  the R2 folder (default: this machine's name)
 //   --site-repo  the whatsfine checkout whose wrangler uploads (default: beside this repo)
 //
@@ -20,11 +21,12 @@
 // token's user must be an admin: backups are an admin action.
 // Exit code 1 on any failure, for the scheduler to notice.
 import { execFileSync, execSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir, hostname } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Mealie, cli } from "../seed/lib/mealie.mjs";
+import { Mealie, accessHeaders, cli } from "../seed/lib/mealie.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const { flag, opt } = cli(process.argv.slice(2), ["--dir", "--keep", "--prefix", "--url", "--token-file", "--site-repo"]);
@@ -50,7 +52,7 @@ if (!made) throw new Error("Mealie reported no backup after creating one");
 
 // 2. Download it.
 const { fileToken } = await api.get(`/admin/backups/${encodeURIComponent(made.name)}`);
-const res = await fetch(`${api.base}/api/utils/download?token=${fileToken}`);
+const res = await fetch(`${api.base}/api/utils/download?token=${fileToken}`, { headers: accessHeaders() });
 if (!res.ok) throw new Error(`download ${made.name} → ${res.status}`);
 const bytes = Buffer.from(await res.arrayBuffer());
 if (bytes.length < 1000 || bytes[0] !== 0x50 || bytes[1] !== 0x4b) throw new Error(`${made.name} is not a zip (${bytes.length} bytes)`);
@@ -62,18 +64,35 @@ console.log(`saved ${file} (${(bytes.length / 1024).toFixed(0)} KB)`);
 // 3. Off this machine.
 if (config.r2) {
 	const key = `${config.bucket}/${config.prefix}/${made.name}`;
-	// The site repo's pinned wrangler when it sits beside this one (it does
-	// on the PC and on the box); else wrangler 4 through npx.
-	const site = resolve(opt("--site-repo", process.env.WHATSFINE_SITE ?? join(here, "..", "..", "..", "whatsfine")));
-	const args = ["r2", "object", "put", key, "--file", file, "--remote"];
-	const [cmd, pre] = existsSync(join(site, "wrangler.jsonc"))
-		? [process.platform === "win32" ? "pnpm.cmd" : "pnpm", ["--dir", site, "exec", "wrangler"]]
-		: [process.platform === "win32" ? "npx.cmd" : "npx", ["--yes", "wrangler@4"]];
-	// Windows runs a .cmd through the shell, which does not quote arguments.
-	const win = process.platform === "win32";
-	const argv = [...pre, ...args].map((a) => (win ? `"${a.replace(/"/g, '""')}"` : a));
-	if (win) execSync([cmd, ...argv].join(" "), { stdio: ["ignore", "ignore", "inherit"] });
-	else execFileSync(cmd, argv, { stdio: ["ignore", "ignore", "inherit"] });
+	const { R2_ACCESS_KEY_ID: id, R2_SECRET_ACCESS_KEY: secret, CLOUDFLARE_ACCOUNT_ID: account } = process.env;
+	if (id && secret && account) {
+		// On the server: wrangler takes only account-wide R2 tokens, and the
+		// account holds other buckets. The key goes in on stdin, not in argv.
+		execFileSync(
+			"curl",
+			[
+				"--config", "-", "--fail-with-body", "--silent", "--show-error",
+				"--aws-sigv4", "aws:amz:auto:s3",
+				// R2 requires this header, and curl before 8 does not add it.
+				"--header", `x-amz-content-sha256: ${createHash("sha256").update(bytes).digest("hex")}`,
+				"--upload-file", file, `https://${account}.r2.cloudflarestorage.com/${key}`,
+			],
+			{ input: `user = "${id}:${secret}"\n`, stdio: ["pipe", "inherit", "inherit"] },
+		);
+	} else {
+		// The site repo's pinned wrangler when it is installed beside this one (it
+		// is on the PC); else wrangler 4 through npx.
+		const site = resolve(opt("--site-repo", process.env.WHATSFINE_SITE ?? join(here, "..", "..", "..", "whatsfine")));
+		const args = ["r2", "object", "put", key, "--file", file, "--remote"];
+		const [cmd, pre] = existsSync(join(site, "node_modules", "wrangler"))
+			? [process.platform === "win32" ? "pnpm.cmd" : "pnpm", ["--dir", site, "exec", "wrangler"]]
+			: [process.platform === "win32" ? "npx.cmd" : "npx", ["--yes", "wrangler@4"]];
+		// Windows runs a .cmd through the shell, which does not quote arguments.
+		const win = process.platform === "win32";
+		const argv = [...pre, ...args].map((a) => (win ? `"${a.replace(/"/g, '""')}"` : a));
+		if (win) execSync([cmd, ...argv].join(" "), { stdio: ["ignore", "ignore", "inherit"] });
+		else execFileSync(cmd, argv, { stdio: ["ignore", "ignore", "inherit"] });
+	}
 	console.log(`uploaded r2://${key}`);
 }
 

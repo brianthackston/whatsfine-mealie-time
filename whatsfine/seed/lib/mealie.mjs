@@ -3,6 +3,14 @@
 // keeps working across upstream releases; nothing touches Mealie's code or DB.
 import { existsSync, readFileSync } from "node:fs";
 
+/** Headers that pass Cloudflare Access, which fronts the hosted Mealie: a
+ *  service token from CF_ACCESS_CLIENT_ID + CF_ACCESS_CLIENT_SECRET. Empty
+ *  when they are not set (a local Mealie). */
+export function accessHeaders(env = process.env) {
+	const { CF_ACCESS_CLIENT_ID: id, CF_ACCESS_CLIENT_SECRET: secret } = env;
+	return id && secret ? { "CF-Access-Client-Id": id, "CF-Access-Client-Secret": secret } : {};
+}
+
 export class Mealie {
 	constructor(base, token) {
 		this.base = base.replace(/\/+$/, "");
@@ -26,7 +34,7 @@ export class Mealie {
 		}
 		const res = await fetch(`${base.replace(/\/+$/, "")}/api/auth/token`, {
 			method: "POST",
-			headers: { "Content-Type": "application/x-www-form-urlencoded" },
+			headers: { "Content-Type": "application/x-www-form-urlencoded", ...accessHeaders() },
 			body: new URLSearchParams({ username, password }),
 		});
 		if (!res.ok) throw new Error(`login failed: ${res.status} ${await res.text()}`);
@@ -34,7 +42,7 @@ export class Mealie {
 	}
 
 	async call(method, path, body, { form = false } = {}) {
-		const headers = { Authorization: `Bearer ${this.token}` };
+		const headers = { Authorization: `Bearer ${this.token}`, ...accessHeaders() };
 		if (body && !form) headers["Content-Type"] = "application/json";
 		const res = await fetch(`${this.base}/api${path}`, {
 			method,

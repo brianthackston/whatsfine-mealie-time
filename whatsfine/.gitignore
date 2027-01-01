@@ -5,3 +5,5 @@ deploy/data/
 mealie-local.json
 deploy/run.env
 deploy/alert-webhook.txt
+deploy/jobs.env
+deploy/jobs-home/

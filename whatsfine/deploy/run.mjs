@@ -16,6 +16,7 @@
 // Settings, from the environment (or deploy/run.env, KEY=value lines,
 // gitignored):
 //   MEALIE_URL           Mealie's address (default http://localhost:9925)
+//   CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET   the Access service token, for a Mealie behind Access
 //   MEALIE_TOKEN_FILE    { "url", "token" } JSON the jobs sign in with
 //                        (default: the site repo's mealie-local.json)
 //   WHATSFINE_SITE       the whatsfine checkout (default: beside this repo)
