@@ -62,11 +62,11 @@ console.log(`saved ${file} (${(bytes.length / 1024).toFixed(0)} KB)`);
 // 3. Off this machine.
 if (config.r2) {
 	const key = `${config.bucket}/${config.prefix}/${made.name}`;
-	// The site repo's pinned wrangler when it sits beside this one (it does
-	// on the PC and on the box); else wrangler 4 through npx.
+	// The site repo's pinned wrangler when it is installed beside this one (it
+	// is on the PC); else wrangler 4 through npx.
 	const site = resolve(opt("--site-repo", process.env.WHATSFINE_SITE ?? join(here, "..", "..", "..", "whatsfine")));
 	const args = ["r2", "object", "put", key, "--file", file, "--remote"];
-	const [cmd, pre] = existsSync(join(site, "wrangler.jsonc"))
+	const [cmd, pre] = existsSync(join(site, "node_modules", "wrangler"))
 		? [process.platform === "win32" ? "pnpm.cmd" : "pnpm", ["--dir", site, "exec", "wrangler"]]
 		: [process.platform === "win32" ? "npx.cmd" : "npx", ["--yes", "wrangler@4"]];
 	// Windows runs a .cmd through the shell, which does not quote arguments.

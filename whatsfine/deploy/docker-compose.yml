@@ -50,3 +50,26 @@ services:
       TUNNEL_TOKEN: ${TUNNEL_TOKEN}
     depends_on:
       - mealie
+
+  # The Obsidian sync, the site sync and the backup, one run at a time, from
+  # cron on the server: docker compose run --rm -T jobs <obsidian|site|backup>.
+  # It alone holds the copy of the vault, in ./jobs-home (gitignored).
+  jobs:
+    build: ./jobs
+    image: whatsfine-mealie-jobs
+    profiles: ["jobs"]
+    init: true
+    env_file: jobs.env
+    environment:
+      MEALIE_URL: http://mealie:9000
+      OBSIDIAN_VAULT: /home/node/vault
+      OBSIDIAN_HEADLESS: "1"
+      WHATSFINE_SITE: /home/node/whatsfine
+      TZ: America/New_York
+    volumes:
+      - ../..:/app/fork:ro
+      - ./jobs-home:/home/node
+    deploy:
+      resources:
+        limits:
+          memory: 750M

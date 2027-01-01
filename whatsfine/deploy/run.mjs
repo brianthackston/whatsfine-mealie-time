@@ -21,6 +21,7 @@
 //                        (default: the site repo's mealie-local.json)
 //   WHATSFINE_SITE       the whatsfine checkout (default: beside this repo)
 //   OBSIDIAN_VAULT       the vault, for the obsidian job (default: the one Obsidian has open)
+//   OBSIDIAN_HEADLESS    1 on the server: Obsidian's headless client syncs the vault before and after
 //   OBSIDIAN_SYNC_ARGS   extra arguments for the obsidian job, e.g. "--skip brown-butter"
 //   SITE_SYNC_ARGS       extra arguments for the site job, e.g. "--allow-test-mealie"
 import { spawnSync } from "node:child_process";
@@ -49,7 +50,14 @@ const win = process.platform === "win32";
 const pnpm = win ? "pnpm.cmd" : "pnpm";
 
 const JOBS = {
-	obsidian: () => [[process.execPath, [join(fork, "seed", "obsidian.mjs"), "sync", "--token-file", tokenFile, ...words(process.env.OBSIDIAN_SYNC_ARGS)]]],
+	obsidian: () => {
+		const sync = [process.execPath, [join(fork, "seed", "obsidian.mjs"), "sync", "--token-file", tokenFile, ...words(process.env.OBSIDIAN_SYNC_ARGS)]];
+		if (process.env.OBSIDIAN_HEADLESS !== "1") return [sync];
+		// No Obsidian app here: fetch the vault's changes first (a failure stops
+		// the run before Mealie is touched), then send back what the sync wrote.
+		const vault = ["ob", ["sync", "--path", process.env.OBSIDIAN_VAULT]];
+		return [vault, sync, vault];
+	},
 	site: () => [
 		// Pull first: the sync runs from this clone, so it must be current.
 		["git", ["-C", site, "pull", "--ff-only", "--quiet"]],

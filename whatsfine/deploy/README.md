@@ -117,11 +117,57 @@ is open to the internet, past ufw and past Access. Nothing here restarts the CRM
    **change that password before the next step.**
 5. Put the token of the `mealie` tunnel in `.env` as `TUNNEL_TOKEN`, then
    `docker compose --profile tunnel up -d`.
-6. **The jobs on the PC** pass Access with a service token: set
-   `MEALIE_URL=https://recipes.whatsfine.com`, `CF_ACCESS_CLIENT_ID` and
-   `CF_ACCESS_CLIENT_SECRET` in `deploy/run.env`, and a new Mealie API token in
-   the token file. Dry-run both syncs, then stop the local container with
-   `docker compose -f whatsfine/docker-compose.yml down` (this keeps its volume).
+
+### The jobs on the server
+
+Brian's goal (2027-01-01) is that nothing depends on a PC being on. So all
+three jobs run on the server, in the `jobs` container beside Mealie
+(`jobs/Dockerfile`), which reaches Mealie directly and needs no Access token.
+It runs as an ordinary user, publishes nothing, and is the only thing that
+holds the vault's copy, in `deploy/jobs-home` (gitignored).
+
+**This repo is public:** never commit the vault's folder names, `jobs.env` or
+anything from `jobs-home`.
+
+1. Settings in `deploy/jobs.env` (`chmod 600`): `MEALIE_TOKEN` (an admin's API
+   token), `EMDASH_TOKEN` (the site's), `CLOUDFLARE_API_TOKEN` (R2 write) and
+   `CLOUDFLARE_ACCOUNT_ID`, and `OBSIDIAN_SYNC_ARGS`.
+2. Build, and make the home folder:
+
+   ```bash
+   cd /opt/whatsfine-mealie-time/whatsfine/deploy
+   install -d -m 700 -o 1000 -g 1000 jobs-home jobs-home/vault
+   docker compose --profile jobs build jobs
+   ```
+
+3. **Obsidian, in this order.** Brian runs the first two and types the
+   passwords there. Set the exclusions before the first `ob sync`, because that
+   is what downloads. They cover folders only: a note outside any folder, or in
+   a folder added later, is copied.
+
+   ```bash
+   ob() { docker compose run --rm --entrypoint ob jobs "$@"; }
+   ob login
+   ob sync-setup --vault "<remote vault>" --path /home/node/vault --device-name the-lab
+   ob sync-config --path /home/node/vault --excluded-folders "<folders>"
+   ob sync-config --path /home/node/vault      # read it back
+   ob sync --path /home/node/vault
+   ```
+
+4. The site repo is private: make a key in `jobs-home/.ssh`, add it to
+   `whatsfine` as a read-only deploy key, clone into `jobs-home/whatsfine`, and
+   run `pnpm install --prod --frozen-lockfile` there, all inside the container.
+5. Dry-run both syncs. **Turn off the PC's tasks before the first real run**, so
+   two machines never sync the vault at once. Then schedule them in root's
+   crontab (the server's clock is UTC):
+
+   ```cron
+   */15 * * * *  cd /opt/whatsfine-mealie-time/whatsfine/deploy && docker compose run --rm -T jobs obsidian
+   37 8 * * *    cd /opt/whatsfine-mealie-time/whatsfine/deploy && docker compose run --rm -T jobs backup
+   ```
+
+   The site sync stays by hand until Brian wants it scheduled:
+   `docker compose run --rm -T jobs site` publishes.
 
 ## Standing up a box at home instead
 
