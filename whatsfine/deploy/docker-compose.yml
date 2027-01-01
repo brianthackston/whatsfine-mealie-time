@@ -51,9 +51,9 @@ services:
     depends_on:
       - mealie
 
-  # The Obsidian sync, the site sync and the backup, one run at a time, from
-  # cron on the server: docker compose run --rm -T jobs <obsidian|site|backup>.
-  # It alone holds the copy of the vault, in ./jobs-home (gitignored).
+  # The backup and the site sync, one run at a time, from cron on the server:
+  # docker compose run --rm -T jobs <backup|site>. Logs, zips and the site
+  # checkout are in ./jobs-home (gitignored).
   jobs:
     build: ./jobs
     image: whatsfine-mealie-jobs
@@ -62,8 +62,6 @@ services:
     env_file: jobs.env
     environment:
       MEALIE_URL: http://mealie:9000
-      OBSIDIAN_VAULT: /home/node/vault
-      OBSIDIAN_HEADLESS: "1"
       WHATSFINE_SITE: /home/node/whatsfine
       TZ: America/New_York
     volumes:
