@@ -1,0 +1,12 @@
+{
+	// WhatsFine look for Mealie, in front of recipes.whatsfine.com (README.md).
+	"name": "whatsfine-mealie-theme",
+	"account_id": "9bad95586761ce7dacbef18b21b9f90e",
+	"main": "src/index.js",
+	"compatibility_date": "2026-11-01",
+	"assets": { "directory": "./public" },
+	"routes": [{ "pattern": "recipes.whatsfine.com/*", "zone_name": "whatsfine.com" }],
+	// Only through the route, which Cloudflare Access covers.
+	"workers_dev": false,
+	"preview_urls": false
+}
