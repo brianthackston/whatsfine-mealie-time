@@ -21,10 +21,9 @@
 //     recipe no note knows (and never knew) gets a new note; a recipe
 //     deleted in Mealie marks its note `status: Archived` and is never
 //     re-created.
-//   - a recipe's photo comes from the picture embedded under the note's
-//     "Image and Tagline"; with none there, a recipe that has no photo and is
-//     not tagged WhatsFine takes the one on its source page. Each is used once (extras.obsidian_photo),
-//     so a photo changed in Mealie afterwards stays.
+//   - a picture embedded under the note's "Image and Tagline" becomes the
+//     recipe's photo. Each is used once (extras.obsidian_photo), so a photo
+//     changed in Mealie afterwards stays.
 //   - a run with nothing to do writes nothing, to the vault or to Mealie, and
 //     --dry-run writes nothing at all.
 //
@@ -244,37 +243,18 @@ function vaultFile(vault, target) {
 	return walk(vault);
 }
 
-/** Give the recipe its photo. What was tried is recorded, found or not, so a
- *  page with no photo is not fetched again on every run. */
+/** Give the recipe the picture embedded in its note, once. */
 async function syncPhoto(api, note, recipe, vault) {
 	const embed = notePhoto(parseSections(note.body));
-	// A recipe tagged for the site never takes a page's photo: the site would
-	// publish it, and it belongs to whoever took it.
-	const forSite = (recipe.tags ?? []).some((t) => t.name.toLowerCase() === SOURCE_TAG.toLowerCase());
-	const source = !forSite && /^https?:\/\//i.test(recipe.orgURL ?? "") && !articleFromSource(recipe.orgURL) ? recipe.orgURL : undefined;
-	const from = embed ?? (recipe.image ? undefined : source);
-	if (!from || recipe.extras?.[PHOTO_EXTRA] === from) return;
-	if (config.dryRun) return say(note.name, `[dry] → Mealie: photo from ${from}`);
-
-	let result = `→ Mealie: photo from ${from}`;
-	if (embed && !/^https?:/i.test(embed)) {
-		const file = vaultFile(vault, embed);
-		// Not there yet is normal while Obsidian Sync catches up: try again next run.
-		if (!file) return say(note.name, `photo "${embed}" is not in the vault yet`);
+	if (!embed || recipe.extras?.[PHOTO_EXTRA] === embed) return;
+	const file = vaultFile(vault, embed);
+	// Not there yet is normal while Obsidian Sync catches up: the next run tries again.
+	if (!file) return say(note.name, `photo "${embed}" is not in the vault yet`);
+	if (!config.dryRun) {
 		await api.uploadImage(recipe.slug, readFileSync(file), extname(file).slice(1).toLowerCase());
-	} else {
-		try {
-			const url = embed ?? (await api.photoOnPage(from));
-			if (url) await api.setImageFromUrl(recipe.slug, url);
-			else result = `no photo found at ${from}; add one in Mealie or the note`;
-		} catch (e) {
-			// Mealie itself failing is worth another try; a page it can't use is not.
-			if (!/→ 4\d\d/.test(e.message)) throw e;
-			result = `no photo from ${from} (${e.message.slice(0, 120)}); add one in Mealie or the note`;
-		}
+		await api.patch(`/recipes/${recipe.slug}`, { extras: { ...(recipe.extras ?? {}), [PHOTO_EXTRA]: embed } });
 	}
-	await api.patch(`/recipes/${recipe.slug}`, { extras: { ...(recipe.extras ?? {}), [PHOTO_EXTRA]: from } });
-	say(note.name, result);
+	say(note.name, `${config.dryRun ? "[dry] " : ""}→ Mealie: photo ${embed}`);
 }
 
 const syncExtra = (fields) => JSON.stringify({ v: 1, fields });

@@ -1,0 +1,10 @@
+{
+  "turkey-pesto-panini": { "ground": "sun", "seeds": [11, 12, 13], "look": "one pressed turkey panini on wheat bread with dark grill marks, cut in half and stacked, melted cheese, green pesto, spinach and turkey showing at the cut edge, on a plain cream plate" },
+  "creamy-tomato-lentil-soup": { "ground": "forest", "seeds": [21, 22, 23], "look": "one wide bowl of thick creamy orange-red tomato soup full of red and green lentils, a swirl of cream and two fresh mint leaves on top" },
+  "sausage-fries-asanebo-style": { "ground": "cream", "seeds": [31, 32, 33], "look": "a pile of thin fried sausage ribbons, curled and crisp at the edges, heaped with golden crispy onion strings, thin drizzles of red ketchup and pale mayonnaise, chopped green chives, on a small round plate" },
+  "kielbasa-stuffing": { "ground": "tomato", "seeds": [41, 42, 43], "look": "a rectangular cream baking dish of golden toasted bread-cube stuffing studded with browned round slices of smoked kielbasa sausage, flecks of green herbs, one sprig of rosemary" },
+  "brown-butter": { "ground": "forest", "seeds": [51, 52, 53], "look": "a steel skillet seen from a little above, holding a shallow pool of foaming amber browned butter with toasted brown flecks, a wooden spoon resting in it, one pat of yellow butter beside the pan" },
+  "fruity-rice-krispy-treats": { "ground": "cream", "seeds": [61, 62, 63], "look": "a stack of three square marshmallow cereal bars made of crisped rice in red, orange, yellow, green, blue and purple, a strand of melted marshmallow between them, on a plain cream plate" },
+  "chipped-beef-gravy": { "ground": "sun", "seeds": [71, 72, 73], "look": "two slices of toast on a plate, covered in thick white cream gravy with torn rosy pieces of dried beef and a scatter of black pepper" },
+  "sausage-gravy-crackers": { "ground": "tomato", "seeds": [81, 82, 83], "look": "a plate of square saltine crackers with thick white gravy full of crumbled browned breakfast sausage spooned over the middle, plenty of black pepper, the corners of the crackers showing" }
+}

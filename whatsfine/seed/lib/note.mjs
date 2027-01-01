@@ -335,16 +335,14 @@ export function tagline(sections) {
 }
 
 /** The note's photo: the first picture embedded in "Image and Tagline", as a
- *  file name or path in the vault, or a URL. Undefined when it has none. */
+ *  file name or path in the vault. Undefined when it has none. */
 export function notePhoto(sections) {
 	for (const [embed] of (sections["image and tagline"] ?? "").replace(/%%[\s\S]*?%%/g, "").matchAll(EMBED_TOKEN)) {
 		// ![[file.jpg|300]] · ![alt](path "title") · ![alt](<path with spaces>)
 		const wiki = /^!\[\[([^|#\]]+)/.exec(embed)?.[1];
 		const md = /\]\(\s*(?:<([^>]+)>|([^)\s]+))/.exec(embed);
 		const target = (wiki ?? md?.[1] ?? md?.[2])?.trim();
-		if (!target) continue;
-		if (/^https?:\/\//i.test(target)) return target;
-		if (!PHOTO.test(target)) continue;
+		if (!target || /^https?:/i.test(target) || !PHOTO.test(target)) continue;
 		try {
 			return wiki ? target : decodeURIComponent(target);
 		} catch {

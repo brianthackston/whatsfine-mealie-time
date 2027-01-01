@@ -380,18 +380,18 @@ Obsidian vault ◀─sync─▶ Mealie at home ──sync──▶ whatsfine.com
 
 ### Photos
 
-A recipe card shows the food. The photo gets there one of three ways:
+A recipe card shows the food: a painted plate of the dish, or your own photo.
 
-- **In the note:** embed the picture under "Image and Tagline"
-  (`![[panini.jpg]]`). The next `obsidian:sync` uploads it, replacing what
-  Mealie had.
-- **From the source page:** a recipe with no photo takes the one its `source`
-  page names, once. Never for a recipe tagged WhatsFine, because the site
-  publishes Mealie's photo and a page's photo is someone else's. Before adding
-  the tag to a recipe that has one, replace the photo with your own.
-- **In Mealie:** edit the recipe and upload it. The sync leaves it alone.
+- **Painted plates:** `brand/plates.mjs` paints them with the local ComfyUI, in
+  the manner of brianthackston.com's wardrobe plates. Add a line for the recipe
+  to `brand/plates.json`, run `pnpm plates --recipe <slug>`, pick one, and
+  upload it in Mealie. The model is Apache-2.0, so the site may publish them.
+- **Your own photo:** upload it in Mealie, or embed it in the note under
+  "Image and Tagline" (`![[panini.jpg]]`) and the next `obsidian:sync` uploads
+  it.
 
-A recipe with neither shows Mealie's knife-and-fork placeholder.
+Don't use a source page's photo or a stock photo: the site publishes what Mealie
+shows. A recipe with no picture shows Mealie's knife-and-fork placeholder.
 
 ## 8. Ways to fold Mealie into the brand
 

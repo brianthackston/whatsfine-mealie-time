@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { FIELDS, applyValues, fp, ingredientLine, mergeIngredients, mergeSteps, readBase, readSync, reconcile, yieldText } from "./contract.mjs";
 import { CALLOUT, bullets, duplicateSections, notePhoto, parseSections, readNoteText, setFrontmatter, setList, setSection, setTagline, splitNote, tagline, withCallout } from "./note.mjs";
-import { cli, durationSeconds, isoDuration, photoUrl } from "./mealie.mjs";
+import { cli, durationSeconds, isoDuration } from "./mealie.mjs";
 
 const dir = new URL("./__fixtures__/", import.meta.url);
 const mealie = JSON.parse(readFileSync(new URL("mealie-recipes.json", dir), "utf8"));
@@ -419,16 +419,7 @@ test("a note's photo is the first picture under Image and Tagline", () => {
 	assert.equal(photo("![[panini.jpg|300]]\nPressed."), "panini.jpg");
 	assert.equal(photo("![[Some note]] ![a](<Attachments/my soup.png>)"), "Attachments/my soup.png");
 	assert.equal(photo('![a](Attachments/my%20soup.webp "Soup")'), "Attachments/my soup.webp");
-	assert.equal(photo("![a](https://example.com/a?w=1)"), "https://example.com/a?w=1");
+	assert.equal(photo("![a](https://example.com/a.jpg)"), undefined);
 	assert.equal(photo("%% ![[old.jpg]] %%\nPressed."), undefined);
 	assert.equal(photo("Pressed."), undefined);
-});
-
-test("a page's photo is read from any shape schema.org allows", () => {
-	const page = "https://example.com/recipes/stuffing";
-	assert.equal(photoUrl("/img/a.jpg", page), "https://example.com/img/a.jpg");
-	assert.equal(photoUrl([{ "@type": "ImageObject", url: "https://cdn.example.com/b.jpg" }], page), "https://cdn.example.com/b.jpg");
-	assert.equal(photoUrl([{ contentUrl: "c.jpg" }], page), "https://example.com/recipes/c.jpg");
-	assert.equal(photoUrl(["data:image/png;base64,AA", ""], page), undefined);
-	assert.equal(photoUrl(undefined, page), undefined);
 });

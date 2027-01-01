@@ -5,6 +5,7 @@
   "description": "WhatsFine-side tooling for the Mealie fork: brand assets, seeding, and the Obsidian sync. Separate from upstream's frontend/ workspace on purpose.",
   "scripts": {
     "logo": "node brand/build-logo.mjs",
+    "plates": "node brand/plates.mjs",
     "seed": "node seed/seed.mjs",
     "seed:dry": "node seed/seed.mjs --dry-run",
     "obsidian:sync": "node seed/obsidian.mjs sync",
